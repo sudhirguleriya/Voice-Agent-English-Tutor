@@ -207,6 +207,22 @@ mark.ok { background: var(--green-soft); color: var(--green-text); border-bottom
 .topic-body .loading { color: var(--muted); font-size: 14px; }
 @media (max-width: 760px) { .hero { padding: 20px; } .hero .big { font-size: 26px; } }
 
+/* ---------- practice: topic vocabulary ---------- */
+.vocab { padding: 14px 22px 18px; display: flex; flex-direction: column; gap: 10px; max-height: 560px; overflow: auto; }
+.vw { padding: 10px 12px; border-radius: 12px; background: var(--indigo-softer); border: 1px solid transparent; display: flex; flex-direction: column; gap: 4px; }
+.vw .top { display: flex; align-items: center; gap: 8px; }
+.vw .w { font-weight: 700; color: var(--indigo-text); font-size: 15px; }
+.vw .m { font-size: 13px; color: var(--muted); flex: 1; min-width: 0; }
+.vw .ex { font-size: 14px; line-height: 1.5; color: var(--ink-2); display: flex; gap: 6px; align-items: flex-start; }
+.vw .ex span { flex: 1; }
+.vw .ex mark { background: transparent; color: var(--indigo-text); font-weight: 600; padding: 0; }
+.vw .ok { color: var(--green-text); display: none; }
+.vw.used { background: var(--green-soft); border-color: #BBF7D0; }
+.vw.used .w { color: var(--green-text); }
+.vw.used .ok { display: inline-flex; }
+.vocab .more-btn { align-self: flex-start; }
+.vocab .loading { color: var(--muted); font-size: 14px; }
+
 /* ---------- practice ---------- */
 .topic-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .topic-head h2 { font-size: 16px; font-weight: 600; }

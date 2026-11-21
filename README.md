@@ -14,7 +14,9 @@ talk with an AI voice partner, or while you talk to real people. It helps you in
   sentences; words get a tick once you actually use them. Runs separately from Live (`app/instant/`,
   `/ws/instant`, `frontend/js/instant.js`); sessions are saved and feed My Focus Areas. Costs roughly
   $0.01–0.02 per minute of speaking, because each sentence is re-checked as it grows.
-- **Practice**: pick a topic and talk with an AI partner who speaks back. It keeps its replies short, naturally
+- **Practice**: pick a topic and talk with an AI partner who speaks back. A **Topic vocabulary** card shows 10
+  useful words for the topic as the conversation starts (loaded as soon as you pick it), each with a meaning and a
+  supporting example sentence; "10 more words" takes it to 20, and words you say get a tick. It keeps its replies short, naturally
   repeats your mistakes back in the correct form, and steers the talk towards your weak spots.
 - **Summary** when you press Stop: your full transcript, a clean corrected paragraph ("what you should have
   said"), the key lessons, and every mistake (original, corrected, type, explanation).

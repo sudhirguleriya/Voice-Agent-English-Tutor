@@ -4,6 +4,7 @@ import { endInstant, instant, primaryInstant, render as renderInstant } from "./
 import { endSession, pauseResume, primary, render, resetPanels, session } from "./session.js";
 import { openSettings } from "./settings.js";
 import { showSessions } from "./sessions.js";
+import { markVocabUsed, prefetchVocab, showVocab } from "./vocab.js";
 import { $, $$, api, esc, ICON, showError } from "./util.js";
 
 let view = "live";
@@ -18,7 +19,7 @@ function route() {
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
   if (view === "practice") {
     const t = new URLSearchParams(query || "").get("topic");
-    if (t && session.state === "idle") { topic = t; $("#ownTopic").value = t; markChips(); }
+    if (t && session.state === "idle") { topic = t; $("#ownTopic").value = t; markChips(); showVocab(t); }
   }
   if ((view === "live" || view === "practice") && session.state === "idle") { session.mode = view; resetPanels(); render(); }
   if (view === "sessions") showSessions(arg ? +arg : null);
@@ -45,6 +46,7 @@ function onPrimary(mode) {
     return;
   }
   if (mode === "instant") return primaryInstant();
+  if (mode === "practice" && session.state === "idle") showVocab(currentTopic()); // words ready as the talk starts
   if (mode === "practice" && session.state === "idle") $("#prTopic").textContent = "Topic: " + currentTopic();
   primary(mode, mode === "practice" ? currentTopic() : null);
 }
@@ -56,6 +58,7 @@ $("#liveEnd").onclick = $("#prEnd").onclick = () => endSession();
 $("#inMic").onclick = () => onPrimary("instant");
 
 session.onSummary = instant.onSummary = (id) => { location.hash = `#sessions/${id}`; };
+session.onUserLine = (text, mode) => { if (mode === "practice") markVocabUsed(text); };
 
 // sidebar: microphone card + red dot on the active screen
 session.onState = instant.onState = (s) => {
@@ -92,6 +95,7 @@ async function loadTopics() {
     $("#topicChips").innerHTML = topics.map((t) => `<button type="button" class="chip" aria-pressed="false" data-topic="${esc(t)}">${esc(t)}</button>`).join("");
     if (!topic) topic = topics[0];
     markChips();
+    prefetchVocab(currentTopic()); // the default topic's words are ready before you even click
   } catch { /* the page still works without the list */ }
   try {
     const f = await api("/api/focus");
@@ -107,8 +111,15 @@ $("#topicChips").onclick = (e) => {
   topic = c.dataset.topic;
   $("#ownTopic").value = "";
   markChips();
+  showVocab(topic); // preview right away (fetched in the background)
 };
-$("#ownTopic").oninput = () => markChips();
+let typedTimer = null;
+$("#ownTopic").oninput = () => {
+  markChips();
+  clearTimeout(typedTimer);
+  const typed = $("#ownTopic").value.trim();
+  if (typed.length >= 4) typedTimer = setTimeout(() => { prefetchVocab(typed); showVocab(typed); }, 900);
+};
 function markChips() {
   const own = $("#ownTopic").value.trim();
   if (session.state === "idle") $("#prTopic").textContent = "Topic: " + (own || topic || "choose one above");

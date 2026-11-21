@@ -46,6 +46,7 @@ class Settings:
     # Instant coach: corrections while you are still talking
     instant_check_model: str
     instant_topic_model: str  # topic helper: 5 words + example sentences for what you are talking about
+    vocab_model: str          # Practice: 10 topic words with supporting sentences at the start of a conversation
     language: str
     data_dir: Path
     db_path: Path
@@ -79,6 +80,7 @@ def load_settings() -> Settings:
         tts_fallback_voice=_env("TTS_FALLBACK_VOICE", "" if openrouter else "alloy"),
         instant_check_model=_env("INSTANT_CHECK_MODEL", "google/gemini-3.1-flash-lite" if openrouter else "gpt-4.1-mini"),
         instant_topic_model=_env("INSTANT_TOPIC_MODEL", "google/gemini-3.1-flash-lite" if openrouter else "gpt-4.1-mini"),
+        vocab_model=_env("VOCAB_MODEL", "google/gemini-3.1-flash-lite" if openrouter else "gpt-4.1-mini"),
         language=_env("TARGET_LANGUAGE", "English"),
         data_dir=data_dir,
         db_path=data_dir / _env("DB_FILE", "voice_coach.db"),

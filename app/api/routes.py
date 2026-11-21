@@ -12,6 +12,7 @@ from ..patterns import engine as patterns
 from ..patterns.progress import progress
 from ..practice_agent.agent import TOPICS
 from ..practice_agent.tts import cached_speech
+from ..practice_agent.vocab import topic_vocab
 from ..storage import repo
 from ..summary.summarize import build_summary
 
@@ -35,6 +36,17 @@ def health():
 @router.get("/topics")
 def topics():
     return {"topics": TOPICS}
+
+
+class VocabReq(BaseModel):
+    topic: str
+    exclude: list[str] = []
+
+
+@router.post("/vocab")
+async def vocab(body: VocabReq):
+    """10 words for a Practice topic, each with a meaning and a supporting sentence (cached per topic)."""
+    return {"topic": body.topic, "words": await asyncio.to_thread(topic_vocab, body.topic, body.exclude)}
 
 
 # ---------------------------------------------------------------- sessions

@@ -241,6 +241,7 @@ function addLine(u) {
   session.lines.set(u.id, u);
   scrollDown();
   updateMeta();
+  if (u.speaker === "me") session.onUserLine?.(u.text, session.mode);
 }
 
 function rerender(u) {
