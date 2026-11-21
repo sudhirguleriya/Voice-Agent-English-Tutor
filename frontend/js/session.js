@@ -211,8 +211,15 @@ export function resetPanels() {
   $(UI[session.mode].transcript).innerHTML = `<p class="empty">${p ? "Your partner will start the conversation. Then just talk." : "Your words appear here as you speak."}</p>`;
   $(UI[session.mode].suggestions).innerHTML = `<p class="empty">Better phrasings, stronger words and what you could say next.</p>`;
   $(UI[session.mode].mistakes).innerHTML = `<p class="empty">Grammar and word mistakes appear here, each with a short fix.</p>`;
-  $(UI[session.mode].count).hidden = true;
-  if (!p) $("#liveMeta").textContent = "";
+  if (p) {
+    $("#prCountWrap").hidden = true;
+    $("#prSugCount").textContent = "";
+    $(UI.practice.suggestions).innerHTML = `<p class="empty sub">Tips on how to say things better appear here as you talk.</p>`;
+    $(UI.practice.mistakes).innerHTML = `<p class="empty sub">Mistakes appear here, each with a short fix.</p>`;
+  } else {
+    $(UI[session.mode].count).hidden = true;
+    $("#liveMeta").textContent = "";
+  }
   pushLevel(0, true);
 }
 
@@ -224,8 +231,10 @@ function lineHtml(u) {
   if (session.mode === "practice") {
     const av = u.speaker === "agent" ? "AI" : u.speaker === "me" ? "You" : "?";
     const cls = u.speaker === "agent" ? "" : u.speaker === "me" ? "me" : "me other";
+    const n = u.speaker === "me" ? (u.mistakes || []).length : 0;
+    const fixmark = n ? `<div class="fixmark">${n} fix${n > 1 ? "es" : ""}</div>` : "";
     return `<div class="bubble ${cls}" data-id="${u.id}"><span class="av">${av}</span>
-      <div><p class="msg">${marked}${u.speaker === "agent" ? sayBtn(u.text) : ""}</p>${swap ? `<div class="who">${swap}</div>` : ""}</div></div>`;
+      <div><p class="msg">${marked}${u.speaker === "agent" ? sayBtn(u.text) : ""}</p>${fixmark}${swap ? `<div class="who">${swap}</div>` : ""}</div></div>`;
   }
   return `<div class="line ${u.speaker}" data-id="${u.id}"><span class="t">${t}</span>
     <div class="body"><p>${marked}</p>${swap ? `<div class="who">${swap}</div>` : ""}</div></div>`;
@@ -306,15 +315,27 @@ function addMistakes(uttId, list) {
 
 function recount() {
   const n = el("mistakes").querySelectorAll(".mistake").length, badge = el("count");
-  badge.hidden = !n;
   badge.textContent = n;
+  if (session.mode === "practice") $("#prCountWrap").hidden = !n; // "Mistakes · 3"
+  else badge.hidden = !n;
   if (!n && !el("mistakes").querySelector(".empty")) el("mistakes").innerHTML = `<p class="empty">No mistakes so far. Nicely done.</p>`;
 }
 
 const arrowRow = (text) => `<div class="next">${ICON.arrow("#4F46E5", 16)}<span>${esc(text)}</span>${sayBtn(text)}</div>`;
 
+// Practice uses compact cards ("Try: …", "Say next: …") so the right column fits without scrolling
+function showSuggestionCards(s) {
+  const cards = [];
+  if (s.better_phrasing) cards.push(`<div class="scard"><span><b>Try:</b> “${esc(s.better_phrasing)}”</span>${sayBtn(s.better_phrasing)}</div>`);
+  for (const v of s.vocabulary || []) cards.push(`<div class="scard"><span><b>Stronger:</b> ${esc(v.word)} → ${v.better.map(esc).join(", ")}</span></div>`);
+  for (const x of s.next_sentences || []) cards.push(`<div class="scard"><span><b>Say next:</b> ${esc(x)}</span>${sayBtn(x)}</div>`);
+  $("#prSugCount").textContent = cards.length ? ` · ${cards.length}` : "";
+  el("suggestions").innerHTML = `<div id="practiceHints"></div>` + (cards.join("") || `<p class="empty sub">That sounded natural. Keep going.</p>`);
+}
+
 function showSuggestions(s) {
   if (!s) return;
+  if (session.mode === "practice") return showSuggestionCards(s);
   const parts = [];
   if (s.vocabulary?.length) parts.push(`<div class="group"><span class="label">Stronger words</span>${s.vocabulary.map((v) =>
     `<div class="word-chips"><span class="word-chip"><s>${esc(v.word)}</s></span>${v.better.map((b) => `<span class="word-chip">${esc(b)}</span>`).join("")}</div>`).join("")}</div>`);
@@ -352,6 +373,12 @@ function showHints(m) {
   let box = $(`#${session.mode}Hints`);
   if (!box) { el("suggestions").innerHTML = `<div id="${session.mode}Hints"></div>`; box = $(`#${session.mode}Hints`); }
   if (!m.fixes.length && !m.continuations.length) { box.innerHTML = ""; return; }
+  if (session.mode === "practice") {
+    box.innerHTML = `<div class="scard live"><span class="label">While you speak</span>
+      ${m.fixes.map((f) => `<div class="fix">${fixHtml(f.wrong, f.right)}</div>`).join("")}
+      ${m.continuations.slice(0, 2).map((c) => `<span>→ ${esc(c)}</span>`).join("")}</div>`;
+    return;
+  }
   box.innerHTML = `<div class="group live"><span class="label">While you speak</span>
     ${m.fixes.map((f) => `<div class="fix">${fixHtml(f.wrong, f.right)}</div>`).join("")}
     ${m.continuations.map((c) => `<div class="next">${ICON.arrow("#4F46E5", 16)}<span>${esc(c)}</span></div>`).join("")}</div>`;

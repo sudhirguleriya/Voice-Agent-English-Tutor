@@ -47,7 +47,7 @@ function onPrimary(mode) {
   }
   if (mode === "instant") return primaryInstant();
   if (mode === "practice" && session.state === "idle") showVocab(currentTopic()); // words ready as the talk starts
-  if (mode === "practice" && session.state === "idle") $("#prTopic").textContent = "Topic: " + currentTopic();
+  if (mode === "practice" && session.state === "idle") $("#prTopic").textContent = currentTopic();
   primary(mode, mode === "practice" ? currentTopic() : null);
 }
 $("#liveMic").onclick = () => onPrimary("live");
@@ -70,7 +70,24 @@ session.onState = instant.onState = (s) => {
   card.className = "mic-state " + (live ? "rec" : paused ? "" : "ok");
   card.lastElementChild.textContent = live ? "Listening" : paused ? "Paused" : "Ready";
   $$("[data-rec]").forEach((d) => (d.hidden = !((live || paused) && d.dataset.rec === s.mode)));
-  $("#topicCard").classList.toggle("locked", s.mode === "practice" && s.state !== "idle");
+  if (s.mode === "practice") {
+    // before a conversation the middle column is the topic picker; during it, the chat
+    $("#topicPicker").hidden = s.state !== "idle";
+    $("#prTranscript").hidden = s.state === "idle";
+  }
+};
+
+document.addEventListener("click", (e) => { if (!e.target.closest("#prFocus")) $("#prFocus").open = false; });
+
+// "Change topic": before starting, jump to the picker; during a conversation, end it first (with its review)
+$("#prChangeTopic").onclick = () => {
+  if (session.mode === "practice" && session.state !== "idle") {
+    if (confirm("End this conversation (you'll see its review) and pick a new topic?")) endSession();
+    return;
+  }
+  $("#topicPicker").hidden = false;
+  $("#prTranscript").hidden = true;
+  $("#topicChips .chip[aria-pressed='true']")?.focus() || $("#ownTopic").focus();
 };
 
 // Space = start / pause / resume, E = end & review (not while typing)
@@ -95,14 +112,15 @@ async function loadTopics() {
     $("#topicChips").innerHTML = topics.map((t) => `<button type="button" class="chip" aria-pressed="false" data-topic="${esc(t)}">${esc(t)}</button>`).join("");
     if (!topic) topic = topics[0];
     markChips();
-    prefetchVocab(currentTopic()); // the default topic's words are ready before you even click
+    if (session.state === "idle") showVocab(currentTopic()); // the selected topic's words show straight away
   } catch { /* the page still works without the list */ }
   try {
     const f = await api("/api/focus");
-    const areas = (f.run?.focus_areas || []).slice(0, 3);
+    const areas = (f.run?.focus_areas || []).slice(0, 5);
+    $("#prFocusLabel").textContent = areas.length ? `Focus: ${areas.length}` : "Focus";
     $("#steer").innerHTML = areas.length
-      ? `${ICON.target} Steering toward your focus areas: ${areas.map((a) => `<span class="tag indigo">${esc(a.title)}</span>`).join("")}`
-      : `${ICON.target} <span class="sub">Your partner will steer toward your focus areas once they're analysed.</span>`;
+      ? `<span class="label">Your partner steers toward</span>${areas.map((a) => `<span class="tag indigo">${esc(a.title)}</span>`).join("")}`
+      : `<span class="sub">Your partner will steer toward your focus areas once they're analysed (My Focus Areas).</span>`;
   } catch {}
 }
 $("#topicChips").onclick = (e) => {
@@ -122,7 +140,7 @@ $("#ownTopic").oninput = () => {
 };
 function markChips() {
   const own = $("#ownTopic").value.trim();
-  if (session.state === "idle") $("#prTopic").textContent = "Topic: " + (own || topic || "choose one above");
+  if (session.state === "idle") $("#prTopic").textContent = own || topic || "Pick a topic";
   $$("#topicChips .chip").forEach((c) => {
     const on = !own && c.dataset.topic === topic;
     c.setAttribute("aria-pressed", String(on));
