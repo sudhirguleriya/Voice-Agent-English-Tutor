@@ -4,7 +4,9 @@ import { $, $$, api, cap, esc, fixHtml, fmtDuration, fmtMinSec, fmtWhen, highlig
 
 let all = [], selected = null, filter = "all";
 
-const titleOf = (s) => s.title || s.topic || (s.mode === "practice" ? "Practice conversation" : "Live session");
+const MODE = { live: "Live", practice: "Practice", instant: "Instant" };
+const modeOf = (s) => MODE[s.mode] || "Live";
+const titleOf = (s) => s.title || s.topic || ({ practice: "Practice conversation", instant: "Instant coach session" }[s.mode] || "Live session");
 
 export async function showSessions(id) {
   const list = $("#sessionList");
@@ -26,7 +28,7 @@ function renderList() {
                   ["Earlier", rows.filter((s) => new Date(s.started_at).toDateString() !== today)]];
   const row = (s) => `<button type="button" class="srow" data-id="${s.id}" ${s.id === selected ? 'aria-current="true"' : ""}>
       <span class="top"><span class="ttl">${esc(titleOf(s))}</span>${s.mistakes ? `<span class="cnt">${s.mistakes}</span>` : ""}</span>
-      <span class="sm"><b>${s.mode === "practice" ? "Practice" : "Live"}</b>·<span>${fmtWhen(s.started_at)}</span>·<span>${fmtDuration(s.duration_s)}</span></span></button>`;
+      <span class="sm"><b>${modeOf(s)}</b>·<span>${fmtWhen(s.started_at)}</span>·<span>${fmtDuration(s.duration_s)}</span></span></button>`;
   $("#sessionList").innerHTML = rows.length
     ? groups.filter(([, g]) => g.length).map(([label, g]) => `<span class="label group-label">${label}</span>${g.map(row).join("")}`).join("")
     : `<p class="empty">${all.length ? "No sessions match." : "No sessions yet."}</p>`;
@@ -59,7 +61,7 @@ async function showDetail(id) {
   box.innerHTML = `
     <div class="card detail-head">
       <div class="detail-top">
-        <div><span class="kicker"><span class="tag indigo">${s.mode === "practice" ? "Practice" : "Live"}</span>${fmtWhen(s.started_at, true)}</span>
+        <div><span class="kicker"><span class="tag indigo">${modeOf(s)}</span>${fmtWhen(s.started_at, true)}</span>
           <h2 id="d-h">${esc(titleOf(s))}</h2></div>
         ${mistakes.length ? `<a class="btn primary" href="#practice?topic=${encodeURIComponent(practiceTopic)}">Practise these mistakes${ICON.arrow("currentColor", 16)}</a>` : ""}
       </div>

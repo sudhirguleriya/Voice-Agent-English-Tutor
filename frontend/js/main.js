@@ -1,5 +1,6 @@
 // Entry point: routing, practice topic picker, keyboard shortcuts, sidebar state.
 import { showFocus } from "./focus.js";
+import { endInstant, instant, primaryInstant, render as renderInstant } from "./instant.js";
 import { endSession, pauseResume, primary, render, resetPanels, session } from "./session.js";
 import { openSettings } from "./settings.js";
 import { showSessions } from "./sessions.js";
@@ -12,7 +13,7 @@ let topic = "";
 function route() {
   const [path, query] = (location.hash.slice(1) || "live").split("?");
   const [name, arg] = path.split("/");
-  view = ["live", "practice", "sessions", "focus"].includes(name) ? name : "live";
+  view = ["live", "instant", "practice", "sessions", "focus"].includes(name) ? name : "live";
   $$("[data-nav]").forEach((a) => { if (a.dataset.nav === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
   if (view === "practice") {
@@ -29,11 +30,21 @@ window.addEventListener("hashchange", route);
 // ---------------------------------------------------------------- controls
 function currentTopic() { return ($("#ownTopic").value.trim() || topic || "Small talk: my day so far"); }
 
+// only one thing may listen at a time: Live/Practice (session.js) or the Instant coach (instant.js)
+function busyElsewhere(mode) {
+  if (mode !== "instant" && instant.state !== "idle") return "instant coach";
+  if (mode === "instant" && session.state !== "idle") return session.mode;
+  if (mode !== "instant" && session.state !== "idle" && session.mode !== mode) return session.mode;
+  return null;
+}
+
 function onPrimary(mode) {
-  if (session.state !== "idle" && session.mode !== mode) {
-    showError(`Finish the current ${session.mode} session first (End & review).`);
+  const other = busyElsewhere(mode);
+  if (other) {
+    showError(`Finish the current ${other} session first (End & review).`);
     return;
   }
+  if (mode === "instant") return primaryInstant();
   if (mode === "practice" && session.state === "idle") $("#prTopic").textContent = "Topic: " + currentTopic();
   primary(mode, mode === "practice" ? currentTopic() : null);
 }
@@ -42,10 +53,12 @@ $("#prMic").onclick = () => onPrimary("practice");
 $("#livePause").onclick = $("#prPause").onclick = () => pauseResume();
 $("#liveEnd").onclick = $("#prEnd").onclick = () => endSession();
 
-session.onSummary = (id) => { location.hash = `#sessions/${id}`; };
+$("#inMic").onclick = () => onPrimary("instant");
+
+session.onSummary = instant.onSummary = (id) => { location.hash = `#sessions/${id}`; };
 
 // sidebar: microphone card + red dot on the active screen
-session.onState = (s) => {
+session.onState = instant.onState = (s) => {
   const card = $("#micState");
   if (s.micName) $("#micName").textContent = s.micName;
   if (s.micError) { card.className = "mic-state err"; card.lastElementChild.textContent = "Blocked: allow the mic"; return; }
@@ -60,13 +73,15 @@ session.onState = (s) => {
 // Space = start / pause / resume, E = end & review (not while typing)
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, textarea, select, dialog, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
-  const onSessionScreen = view === "live" || view === "practice";
+  const onSessionScreen = view === "live" || view === "practice" || view === "instant";
+  const active = (s) => s === "running" || s === "paused";
   if (e.code === "Space" && onSessionScreen) {
     e.preventDefault();
     if (e.target.closest("button")) e.target.blur();
     onPrimary(view);
-  } else if (e.key.toLowerCase() === "e" && (session.state === "running" || session.state === "paused")) {
-    endSession();
+  } else if (e.key.toLowerCase() === "e") {
+    if (active(instant.state)) endInstant();
+    else if (active(session.state)) endSession();
   }
 });
 
@@ -111,3 +126,4 @@ api("/api/health").then((h) => { if (!h.key_configured) showError("No API key on
 loadTopics();
 route();
 render();
+renderInstant();

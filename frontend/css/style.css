@@ -171,6 +171,42 @@ mark.ok { background: var(--green-soft); color: var(--green-text); border-bottom
 .tag.rep { background: var(--orange-soft); color: var(--orange-text); margin-left: 0; }
 .tag.indigo { background: var(--indigo-soft); color: var(--indigo-text); }
 
+/* ---------- instant coach ---------- */
+.hero { padding: 28px 32px; min-height: 168px; display: flex; flex-direction: column; justify-content: center; gap: 12px; transition: background .3s, border-color .3s; }
+.hero.idle { align-items: center; text-align: center; color: var(--muted); }
+.hero.fix { background: var(--orange-soft); border-color: #FED7AA; }
+.hero.fixed { background: var(--green-soft); border-color: #BBF7D0; }
+.hero .say-label { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--orange-text); }
+.hero.fixed .say-label { color: var(--green-text); }
+.hero .big { font: 700 36px/1.25 var(--display); letter-spacing: -.01em; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.hero .big s { color: var(--muted); font-weight: 500; text-decoration-thickness: 3px; }
+.hero .big b { color: var(--green-text); }
+.hero .big .rm { color: var(--muted); font: italic 500 24px Inter, sans-serif; }
+.hero .why-line { font-size: 17px; color: var(--text-2); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.hero.pop { animation: pop .35s ease-out; }
+@keyframes pop { from { transform: scale(.98); } to { transform: scale(1); } }
+.mistakes.tall { max-height: 560px; }
+.state-chip { margin-left: auto; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); white-space: nowrap; }
+.state-chip.ok { background: var(--green-soft); color: var(--green-text); }
+.mistake.fixed .fix s { opacity: .6; }
+.live-words { padding: 16px 22px; display: flex; flex-direction: column; gap: 10px; min-height: 120px; max-height: 260px; overflow: auto; font-size: 15px; line-height: 1.6; }
+.live-words .said { color: var(--ink-2); }
+.live-words .now { color: var(--faint); }
+.topic-card .topic-name { margin-left: auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+.topic-form { display: flex; gap: 8px; padding: 14px 22px 0; }
+.topic-form input { min-height: 40px; max-width: none; flex: 1; font-size: 14px; }
+.topic-body { padding: 14px 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+.topic-body .group { display: flex; flex-direction: column; gap: 8px; }
+.tw { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--indigo-softer); border: 1px solid transparent; }
+.tw .w { font-weight: 600; color: var(--indigo-text); }
+.tw .m { font-size: 13px; color: var(--muted); flex: 1; min-width: 0; }
+.tw.used { background: var(--green-soft); border-color: #BBF7D0; }
+.tw.used .w { color: var(--green-text); }
+.tw .ok { color: var(--green-text); display: none; }
+.tw.used .ok { display: inline-flex; }
+.topic-body .loading { color: var(--muted); font-size: 14px; }
+@media (max-width: 760px) { .hero { padding: 20px; } .hero .big { font-size: 26px; } }
+
 /* ---------- practice ---------- */
 .topic-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .topic-head h2 { font-size: 16px; font-weight: 600; }

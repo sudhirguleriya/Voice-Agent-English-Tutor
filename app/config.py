@@ -43,6 +43,9 @@ class Settings:
     tts_voice: str
     tts_fallback: str
     tts_fallback_voice: str
+    # Instant coach: corrections while you are still talking
+    instant_check_model: str
+    instant_topic_model: str  # topic helper: 5 words + example sentences for what you are talking about
     language: str
     data_dir: Path
     db_path: Path
@@ -74,6 +77,8 @@ def load_settings() -> Settings:
         tts_voice=_env("TTS_VOICE", "alloy"),
         tts_fallback=_env("TTS_FALLBACK", "fish-audio/s2-pro" if openrouter else "gpt-4o-mini-tts"),
         tts_fallback_voice=_env("TTS_FALLBACK_VOICE", "" if openrouter else "alloy"),
+        instant_check_model=_env("INSTANT_CHECK_MODEL", "google/gemini-3.1-flash-lite" if openrouter else "gpt-4.1-mini"),
+        instant_topic_model=_env("INSTANT_TOPIC_MODEL", "google/gemini-3.1-flash-lite" if openrouter else "gpt-4.1-mini"),
         language=_env("TARGET_LANGUAGE", "English"),
         data_dir=data_dir,
         db_path=data_dir / _env("DB_FILE", "voice_coach.db"),

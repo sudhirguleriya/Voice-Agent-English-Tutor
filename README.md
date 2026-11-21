@@ -6,6 +6,14 @@ talk with an AI voice partner, or while you talk to real people. It helps you in
 - **Live**: one button (or <kbd>Space</kbd>) starts listening. You see a live transcript, a **Suggestions** panel
   (better phrasing, stronger words, what you could say next) and a **Mistakes** panel (each mistake with a short
   fix). While you are still mid-sentence, quick hints appear too.
+- **Instant coach**: always listening while you talk, alone or with someone. About every two seconds it checks
+  what you have said so far, and a clear mistake shows up in big letters (~~he go~~ → **he goes**) about 2–3 s
+  after you said it, often before you finish the sentence, with an optional soft chime. Say the right form and the
+  card turns green ("You fixed it"); the screen tracks your fix rate. A **Topic helper** next to it shows 5
+  useful words for what you are talking about (type a topic, or it is detected from your speech) and 3 example
+  sentences; words get a tick once you actually use them. Runs separately from Live (`app/instant/`,
+  `/ws/instant`, `frontend/js/instant.js`); sessions are saved and feed My Focus Areas. Costs roughly
+  $0.01–0.02 per minute of speaking, because each sentence is re-checked as it grows.
 - **Practice**: pick a topic and talk with an AI partner who speaks back. It keeps its replies short, naturally
   repeats your mistakes back in the correct form, and steers the talk towards your weak spots.
 - **Summary** when you press Stop: your full transcript, a clean corrected paragraph ("what you should have
@@ -88,6 +96,7 @@ browser (frontend/)                                 server (app/)
 | Speech to text | `openai/gpt-4o-mini-transcribe` → `openai/gpt-audio-mini` | keeps your mistakes and fillers word for word, about 0.9 s |
 | Mistakes + suggestions, summary, patterns | `openai/gpt-5-mini` (low reasoning effort) | reliable structured JSON |
 | Hints while you speak | `google/gemini-2.5-flash-lite` | about 0.7 s |
+| Instant coach checker (`INSTANT_CHECK_MODEL`) | `google/gemini-3.1-flash-lite` | caught 7/7 test mistakes, about 1.3 s after transcription |
 | Practice partner | `openai/gpt-audio-mini` (voice "alloy") | one call returns the reply already spoken |
 | Speaker buttons | `openai/gpt-audio-mini` → `fish-audio/s2-pro` → browser voice | clips are cached in `data/tts_cache` |
 

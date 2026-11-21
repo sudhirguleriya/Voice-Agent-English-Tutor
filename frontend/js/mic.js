@@ -8,15 +8,18 @@ const MIN_VOICED_MS = 450;
 const PREROLL_CHUNKS = 8;
 
 export class Mic {
-  constructor({ onSegment, onLevel, onSpeaking, silenceMs = 1100 }) {
-    Object.assign(this, { onSegment, onLevel, onSpeaking, silenceMs });
+  // onWindow (optional, used by the Instant coach): while you are still talking, every `windowEveryMs`
+  // it receives the sentence so far (last `windowMaxMs` of it). Live and Practice don't set it.
+  constructor({ onSegment, onLevel, onSpeaking, onWindow = null, silenceMs = 1100, windowEveryMs = 2000, windowMaxMs = 8000 }) {
+    Object.assign(this, { onSegment, onLevel, onSpeaking, onWindow, silenceMs, windowEveryMs, windowMaxMs });
     this.on = false;
-    this.muted = false; // true while the AI partner (or a 🔊 clip) is talking, so it is not recorded
+    this.muted = false; // true while the AI partner (or a speaker-button clip) is talking, so it is not recorded
+    this.utt = 0;       // sentence counter, so windows and the final segment can be matched up
     this.reset();
     this.noise = 0.004;
   }
 
-  reset() { Object.assign(this, { speaking: false, chunks: [], preroll: [], voicedMs: 0, quietMs: 0, totalMs: 0, above: 0 }); }
+  reset() { Object.assign(this, { speaking: false, chunks: [], preroll: [], voicedMs: 0, quietMs: 0, totalMs: 0, above: 0, sinceWindow: 0, seq: 0 }); }
 
   async start() {
     this.stream = await navigator.mediaDevices.getUserMedia({
@@ -62,24 +65,37 @@ export class Mic {
         this.chunks = this.preroll.slice();
         this.preroll = [];
         this.voicedMs = ms * this.above; this.quietMs = 0; this.totalMs = ms * this.chunks.length;
+        this.utt++;
         this.onSpeaking?.(true);
       }
       return;
     }
     this.chunks.push(buf);
     this.totalMs += ms;
+    this.sinceWindow += ms;
     if (rms > threshold * 0.8) { this.voicedMs += ms; this.quietMs = 0; } else this.quietMs += ms;
     if (this.quietMs >= this.silenceMs || this.totalMs >= MAX_SEGMENT_MS) this.endSegment();
+    else if (this.onWindow && this.sinceWindow >= this.windowEveryMs && this.voicedMs >= MIN_VOICED_MS) this.emitWindow();
+  }
+
+  // the sentence so far (most recent windowMaxMs of it), sent while the speaker keeps talking
+  emitWindow() {
+    this.sinceWindow = 0;
+    const rate = this.ctx.sampleRate, keep = [];
+    let ms = 0;
+    for (let i = this.chunks.length - 1; i >= 0 && ms < this.windowMaxMs; i--) { keep.unshift(this.chunks[i]); ms += (this.chunks[i].length / rate) * 1000; }
+    this.onWindow(encodeWav(downsample(concat(keep), rate, TARGET_RATE), TARGET_RATE), Math.round(ms), this.utt, ++this.seq);
   }
 
   endSegment() {
-    const { chunks, voicedMs } = this;
+    const { chunks, voicedMs, utt } = this;
+    const seq = this.seq + 1;
     const rate = this.ctx?.sampleRate || 48000;
     const speechMs = Math.max(0, this.totalMs - this.quietMs);
     this.reset();
     this.onSpeaking?.(false);
     if (voicedMs < MIN_VOICED_MS) return;
-    this.onSegment?.(encodeWav(downsample(concat(chunks), rate, TARGET_RATE), TARGET_RATE), Math.round(speechMs));
+    this.onSegment?.(encodeWav(downsample(concat(chunks), rate, TARGET_RATE), TARGET_RATE), Math.round(speechMs), utt, seq);
   }
 }
 

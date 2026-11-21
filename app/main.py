@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import routes, ws
+from .api import instant_ws, routes, ws
 from .config import ROOT
 from .llm import ProviderError, friendly
 from .storage import init_db
@@ -19,6 +19,7 @@ init_db()
 app = FastAPI(title="Voice Coach")
 app.include_router(routes.router)
 app.include_router(ws.router)
+app.include_router(instant_ws.router)
 
 
 @app.exception_handler(openai.OpenAIError)

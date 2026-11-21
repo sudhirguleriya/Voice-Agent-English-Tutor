@@ -21,6 +21,9 @@
       <a href="#live" data-nav="live">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/></svg>
         Live<span class="rec-dot" data-rec="live" hidden></span></a>
+      <a href="#instant" data-nav="instant">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>
+        Instant coach<span class="rec-dot" data-rec="instant" hidden></span></a>
       <a href="#practice" data-nav="practice">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
         Practice<span class="rec-dot" data-rec="practice" hidden></span></a>
@@ -89,6 +92,76 @@
             <section class="card" aria-labelledby="mk-h1">
               <div class="card-head"><span class="ico ico-orange"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span><h2 id="mk-h1">Mistakes</h2><span class="badge" id="liveCount" hidden>0</span></div>
               <div class="mistakes" id="liveMistakes"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INSTANT COACH ================= -->
+      <section id="view-instant" class="view" hidden>
+        <header class="page-head">
+          <div>
+            <span class="eyebrow">Instant coach</span>
+            <h1>Fix mistakes as you speak</h1>
+            <p class="sub">Keep talking, alone or with someone. When you slip, the fix appears here within a couple of seconds, so you can say it again the right way.</p>
+          </div>
+          <div class="keys"><kbd>Space</kbd> start / pause <kbd>E</kbd> end &amp; review</div>
+        </header>
+
+        <section class="card controls" aria-label="Instant coach controls">
+          <button id="inMic" type="button" class="mic-btn" aria-label="Start instant coaching">
+            <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/></svg>
+          </button>
+          <div class="state">
+            <span class="state-main"><span class="dot" id="inDot"></span><span id="inStatus">Ready</span></span>
+            <span class="state-sub" id="inSub">Press the mic or Space to start</span>
+          </div>
+          <div class="wave" id="inWave" aria-hidden="true"></div>
+          <span class="clock" id="inTimer">00:00</span>
+          <div class="ctl-btns">
+            <button id="inPause" type="button" class="btn" hidden></button>
+            <button id="inEnd" type="button" class="btn dark" hidden>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>End &amp; review</button>
+          </div>
+        </section>
+
+        <section class="card hero" id="inHero" aria-live="assertive" aria-atomic="true"></section>
+
+        <div class="cols">
+          <section class="card col-main" aria-labelledby="in-list-h">
+            <div class="card-head"><h2 id="in-list-h">Corrections this session</h2><span class="meta" id="inMeta"></span></div>
+            <div class="mistakes tall" id="inList"></div>
+          </section>
+          <div class="col-side">
+            <section class="card topic-card" aria-labelledby="in-topic-h">
+              <div class="card-head">
+                <span class="ico ico-indigo"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/></svg></span>
+                <h2 id="in-topic-h">Topic helper</h2>
+                <span class="tag indigo topic-name" id="inTopicName" hidden></span>
+              </div>
+              <form id="inTopicForm" class="topic-form">
+                <label for="inTopic" class="sr-only">Topic</label>
+                <input id="inTopic" type="text" maxlength="200" placeholder="Topic (optional: detected as you talk)">
+                <button type="submit" class="btn small">Set</button>
+              </form>
+              <div id="inTopicBody" class="topic-body"></div>
+            </section>
+            <section class="card side-card" aria-labelledby="in-stats-h">
+              <h2 id="in-stats-h">How you're doing</h2>
+              <div class="prog">
+                <div><b id="inCount">0</b><span>corrections</span></div>
+                <div><b id="inFixed">0</b><span>fixed by you</span></div>
+                <div><b id="inRate">–</b><span>fix rate</span></div>
+              </div>
+              <label class="check"><input type="checkbox" id="inChime"> Soft sound when a mistake is spotted</label>
+            </section>
+            <section class="card" aria-labelledby="in-live-h">
+              <div class="card-head"><h2 id="in-live-h">What you're saying</h2></div>
+              <div class="live-words" id="inWords"><p class="empty">Your words appear here as you speak.</p></div>
+            </section>
+            <section class="dark-card" aria-labelledby="in-how-h">
+              <h2 id="in-how-h">How it works</h2>
+              <p>While you talk, Voice Coach checks what you've said so far about every two seconds and shows only clear mistakes. Say the right form and the card turns green. Other people's voices are ignored once you've recorded yours in Settings.</p>
             </section>
           </div>
         </div>
@@ -170,6 +243,7 @@
               <button type="button" aria-pressed="true" data-mode="all">All</button>
               <button type="button" aria-pressed="false" data-mode="live">Live</button>
               <button type="button" aria-pressed="false" data-mode="practice">Practice</button>
+              <button type="button" aria-pressed="false" data-mode="instant">Instant</button>
             </div>
           </div>
         </header>
