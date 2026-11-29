@@ -1,4 +1,6 @@
 """Engine and session factory. SQLite file under data/ (created on first run)."""
+import logging
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -10,6 +12,22 @@ from .models import Base
 
 _engine = None
 _factory = None
+log = logging.getLogger("storage")
+JOURNAL_MODES = {"WAL", "DELETE", "TRUNCATE", "PERSIST", "MEMORY", "OFF"}
+
+
+def journal_mode() -> str:
+    """SQLite journal mode from SQLITE_JOURNAL_MODE. WAL (the default) is fast locally but unsafe on network
+    storage such as Azure App Service's /home, where DELETE is used. An unknown value falls back to DELETE,
+    the mode that is safe everywhere, instead of crashing the app."""
+    raw = os.getenv("SQLITE_JOURNAL_MODE")
+    if raw is None:
+        return "WAL"
+    mode = raw.strip().upper()
+    if mode not in JOURNAL_MODES:
+        log.warning("unknown SQLITE_JOURNAL_MODE %r, using DELETE", raw)
+        return "DELETE"
+    return mode
 
 
 def init_db(path: Path | str | None = None):
@@ -19,11 +37,12 @@ def init_db(path: Path | str | None = None):
     if path != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     _engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+    mode = journal_mode()
 
     @event.listens_for(_engine, "connect")
     def _sqlite_pragmas(conn, _):
         conn.execute("PRAGMA foreign_keys=ON")
-        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute(f"PRAGMA journal_mode={mode}")
 
     Base.metadata.create_all(_engine)
     _add_missing_columns(_engine)
