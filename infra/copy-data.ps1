@@ -67,6 +67,12 @@ if ($cloudSessions -gt 0 -and -not $Force) {
     Write-Host "Cloud database already has data ($cloudSessions sessions); use -Force to overwrite. Nothing was changed." -ForegroundColor Yellow
     exit 2
 }
+if ($cloudSessions -gt 0) {
+    # -Force: keep the cloud database we are about to replace, so nothing that only existed in the cloud is lost
+    $backup = Join-Path $repoRoot ("data\cloud-backup-{0}.db" -f (Get-Date -Format "yyyyMMdd-HHmmss"))
+    Copy-Item $cloud $backup
+    Write-Host "backed up the cloud database ($cloudSessions sessions) to $backup" -ForegroundColor Yellow
+}
 
 Write-Host "== Upload (app stopped meanwhile)"
 & az webapp stop --resource-group $ResourceGroup --name $AppName -o none
@@ -83,8 +89,9 @@ try {
 }
 
 Write-Host "== Check"
-Invoke-WebRequest -Uri $fileUrl -Headers $auth -OutFile $cloud -UseBasicParsing -TimeoutSec 120
-$after = Get-Sessions $cloud
+$check = Join-Path $work "check.db"   # a separate file: never reuse the pre-upload download's name
+Invoke-WebRequest -Uri $fileUrl -Headers $auth -OutFile $check -UseBasicParsing -TimeoutSec 120
+$after = Get-Sessions $check
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
 if ($after -ne $localSessions) { throw "Uploaded database has $after sessions, expected $localSessions" }
 Write-Host "Done: the cloud app now has your $after local sessions. Open https://$AppName.azurewebsites.net/#sessions"

@@ -170,8 +170,19 @@ if ($roles -notcontains "Website Contributor") {
 
 # ------------------------------------------------------------------ 6. GitHub environment + variables
 Step "GitHub environment + variables ($GitHubRepo)"
-& gh api --method PUT "repos/$GitHubRepo/environments/production" --silent
+# Only the main branch may deploy: Azure trusts this environment, so in a public repo it must not be usable from
+# other branches (a workflow pushed to a branch, or workflow_dispatch on one, could otherwise get the Azure token).
+$envBody = Write-JsonFile "env.json" @{ deployment_branch_policy = @{ protected_branches = $false; custom_branch_policies = $true } }
+& gh api --method PUT "repos/$GitHubRepo/environments/production" --input $envBody --silent
 if ($LASTEXITCODE -ne 0) { throw "gh: could not create the production environment" }
+$branchRules = @(& gh api "repos/$GitHubRepo/environments/production/deployment-branch-policies" --jq ".branch_policies[].name")
+if ($LASTEXITCODE -ne 0) { throw "gh: could not read the environment's branch rules" }
+if ($branchRules -notcontains "main") {
+    $ruleBody = Write-JsonFile "branch.json" @{ name = "main"; type = "branch" }
+    & gh api --method POST "repos/$GitHubRepo/environments/production/deployment-branch-policies" --input $ruleBody --silent
+    if ($LASTEXITCODE -ne 0) { throw "gh: could not restrict the environment to main" }
+}
+Write-Host "environment production: deployable from main only"
 $vars = [ordered]@{ AZURE_CLIENT_ID = $gh.appId; AZURE_TENANT_ID = $tenantId; AZURE_SUBSCRIPTION_ID = $SubscriptionId; AZURE_WEBAPP_NAME = $AppName }
 foreach ($k in $vars.Keys) {
     & gh variable set $k --body $vars[$k] --repo $GitHubRepo

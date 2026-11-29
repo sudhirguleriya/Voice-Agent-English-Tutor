@@ -53,6 +53,9 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Note the deploy start time
+        run: echo "DEPLOY_START=$(date -u +%Y-%m-%dT%H:%M:%S)" >> "$GITHUB_ENV"
+
       - name: Deploy (Azure installs requirements.txt during deployment)
         uses: azure/webapps-deploy@v3
         with:
@@ -72,3 +75,26 @@ jobs:
             sleep 15
           done
           echo "::error::App did not come up with the sign-in lock"; exit 1
+
+      # The lock answering (above) comes from Azure's sign-in layer, not from our code. Prove the NEW code started:
+      # read the app's container log (Kudu, using the same OIDC sign-in; no public endpoint needed) and wait for
+      # "Application startup complete" logged after this deploy began. A crash at startup fails the run right away.
+      - name: Check the new code started
+        run: |
+          scm="https://${{ vars.AZURE_WEBAPP_NAME }}.scm.azurewebsites.net"
+          for i in $(seq 1 30); do
+            token=$(az account get-access-token --resource https://management.azure.com --query accessToken -o tsv)
+            hrefs=$(curl -sf -H "Authorization: Bearer $token" "$scm/api/logs/docker" \
+              | jq -r --arg s "$DEPLOY_START" '.[] | select(.lastUpdated >= $s) | select(.machineName | endswith("_default")) | .href' || true)
+            for h in $hrefs; do
+              new=$(curl -sf -H "Authorization: Bearer $token" "$h" | awk -v s="$DEPLOY_START" 'substr($1,1,19) >= s' || true)
+              if echo "$new" | grep -q "Application startup complete"; then
+                echo "$new" | grep -E "Starting gunicorn|Application startup complete" | tail -2; exit 0
+              fi
+              if echo "$new" | grep -qE "Traceback|Worker failed to boot|ModuleNotFoundError"; then
+                echo "$new" | tail -40; echo "::error::The new code crashed while starting"; exit 1
+              fi
+            done
+            echo "attempt $i: not started yet"; sleep 20
+          done
+          echo "::error::No 'Application startup complete' in the app log within 10 minutes of the deploy"; exit 1
