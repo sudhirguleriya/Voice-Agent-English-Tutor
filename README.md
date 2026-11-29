@@ -110,3 +110,33 @@ provider you configured.
 Each sentence costs one transcription and one analysis call; hints add a few tiny calls while you speak (turn
 off with `HINT_MODEL=`). Practice adds one voice reply per turn. The pattern engine runs at most about once a
 day automatically, or when you press **Analyse my history**.
+
+## Deploy to Azure (free tier, owner-only)
+
+Live at **https://app-voicecoach.azurewebsites.net**, for one person only. Design:
+`docs/superpowers/specs/2026-11-29-azure-deploy-design.md`.
+
+| What | Where |
+|---|---|
+| Subscription | `Voicagent_subscription` (its own bill, so usage is easy to see) |
+| Resources | `rg-voicecoach`, `asp-voicecoach` (App Service plan, **F1 Free**, Linux, West US 2), `app-voicecoach` (Python 3.13) |
+| Sign-in | App Service Authentication with Microsoft sign-in, app registration `appreg-voicecoach-web` with "assignment required"; only the owner is assigned. The app also checks the signed-in email (`ALLOWED_EMAILS`). |
+| Deploys | `.github/workflows/deploy.yml`: on every push to `main` (not docs-only), runs the tests, deploys, then checks the sign-in lock is on. GitHub signs in with OIDC through `appreg-voicecoach-github`, which may only update this web app. No secrets in GitHub. |
+| Cost | $0 on F1; budget `budget-voicecoach` emails at 50 % and 100 % of $1/month. |
+
+**One-time setup** (already done; re-running is safe and only fixes drift). Sign in with `az login` and
+`gh auth login`, then from the repo root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\setup.ps1
+```
+
+It creates everything above, copies `OPENROUTER_API_KEY` from your local `.env` into the app's Azure settings
+(never into git or GitHub) and sets the GitHub repo variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+`AZURE_SUBSCRIPTION_ID`, `AZURE_WEBAPP_NAME`.
+
+**Free-tier limits:** 60 CPU-minutes a day (the app pauses until the next day if exceeded), 1 GB storage, and it
+sleeps after about 20 idle minutes, so the first page load can take up to a minute. If that gets in the way,
+switch the plan to Basic B1 (about $13/month) in `infra/main.bicep` and re-run the setup. Data lives in
+`/home/data` on Azure and survives restarts and deploys; SQLite uses `SQLITE_JOURNAL_MODE=DELETE` there because
+that storage is a network share.
