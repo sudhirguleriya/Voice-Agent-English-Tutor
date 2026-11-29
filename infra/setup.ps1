@@ -136,14 +136,25 @@ Write-Host "set: OPENROUTER_API_KEY (hidden), DATA_DIR, SQLITE_JOURNAL_MODE, ALL
 # ------------------------------------------------------------------ 5. GitHub deploy identity (OIDC, no secrets)
 Step "GitHub deploy identity appreg-voicecoach-github"
 $gh = Get-OrCreateAppRegistration "appreg-voicecoach-github" @()
-$subject = "repo:${GitHubRepo}:environment:production"
-$creds = (Invoke-AzList ad app federated-credential list --id $gh.appId --query "[].name" -o json)
-if ($creds -notcontains "github-production") {
-    $fc = Write-JsonFile "fic.json" @{ name = "github-production"; issuer = "https://token.actions.githubusercontent.com"
-        subject = $subject; audiences = @("api://AzureADTokenExchange"); description = "GitHub Actions, production environment" }
+# GitHub may present the subject by name ("repo:owner/repo:...") or, newer, with the owner's and repo's permanent
+# numeric ids ("repo:owner@<ownerId>/repo@<repoId>:..."). Trust both forms; both are pinned to this repo's
+# production environment only.
+$ids = (& gh api "repos/$GitHubRepo" --jq '[.owner.login, .owner.id, .name, .id] | @tsv') -split "`t"
+if ($LASTEXITCODE -ne 0 -or $ids.Count -ne 4) { throw "gh: could not read the repo ids" }
+$subjects = [ordered]@{
+    "github-production"     = "repo:${GitHubRepo}:environment:production"
+    "github-production-ids" = "repo:$($ids[0])@$($ids[1])/$($ids[2])@$($ids[3]):environment:production"
+}
+$creds = (Invoke-AzList ad app federated-credential list --id $gh.appId --query "[].{name:name,subject:subject}" -o json)
+foreach ($name in $subjects.Keys) {
+    $existing = $creds | Where-Object { $_.name -eq $name }
+    if ($existing -and $existing.subject -eq $subjects[$name]) { Write-Host "federated credential $name present"; continue }
+    if ($existing) { Invoke-Az ad app federated-credential delete --id $gh.appId --federated-credential-id $name -o none }
+    $fc = Write-JsonFile "fic-$name.json" @{ name = $name; issuer = "https://token.actions.githubusercontent.com"
+        subject = $subjects[$name]; audiences = @("api://AzureADTokenExchange"); description = "GitHub Actions, production environment" }
     Invoke-Az ad app federated-credential create --id $gh.appId --parameters "@$fc" -o none
-    Write-Host "federated credential created for $subject"
-} else { Write-Host "federated credential present" }
+    Write-Host "federated credential $name created for $($subjects[$name])"
+}
 
 $roles = (Invoke-AzList role assignment list --assignee $gh.spId --scope $siteId --query "[].roleDefinitionName" -o json)
 if ($roles -notcontains "Website Contributor") {
