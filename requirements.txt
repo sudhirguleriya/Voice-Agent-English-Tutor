@@ -6,5 +6,5 @@ python-multipart>=0.0.9      # voice-profile upload
 sqlalchemy>=2.0
 numpy>=1.26
 sherpa-onnx>=1.10            # local voice match (speaker embeddings); the model downloads on first use
-pytest>=8.0                  # tests
-httpx>=0.27                  # FastAPI TestClient
+gunicorn>=22                 # production server on Azure (one uvicorn worker)
+# test-only packages live in requirements-dev.txt
