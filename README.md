@@ -140,3 +140,8 @@ sleeps after about 20 idle minutes, so the first page load can take up to a minu
 switch the plan to Basic B1 (about $13/month) in `infra/main.bicep` and re-run the setup. Data lives in
 `/home/data` on Azure and survives restarts and deploys; SQLite uses `SQLITE_JOURNAL_MODE=DELETE` there because
 that storage is a network share.
+
+**Copying local history up (once, already done):** `powershell -ExecutionPolicy Bypass -File infra\copy-data.ps1`
+makes a clean copy of `data\voice_coach.db`, stops the app, uploads it to `/home/data`, starts the app and checks
+the session count. It refuses to overwrite a cloud database that already has sessions unless you add `-Force`, so
+running it again can't wipe history that only exists in the cloud.
