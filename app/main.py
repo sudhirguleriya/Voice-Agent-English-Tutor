@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .api import instant_ws, routes, ws
+from .auth import OwnerOnlyMiddleware
 from .config import ROOT
 from .llm import ProviderError, friendly
 from .storage import init_db
@@ -17,6 +18,7 @@ FRONTEND = ROOT / "frontend"
 
 init_db()
 app = FastAPI(title="Voice Coach")
+app.add_middleware(OwnerOnlyMiddleware)  # owner-only on Azure (ALLOWED_EMAILS); does nothing locally
 app.include_router(routes.router)
 app.include_router(ws.router)
 app.include_router(instant_ws.router)
